@@ -1,0 +1,38 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name=theme-color content="#0b1019"><title>Market Deck</title><link rel=manifest href="./app.webmanifest"><link rel=apple-touch-icon href="180.png">
+<style>
+*{box-sizing:border-box}body{background:#0b1019;color:#f3f7ff;font:16px system-ui;margin:auto;max-width:900px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}header,section,form,.row{display:flex;align-items:center;gap:10px}header,section,.row{justify-content:space-between}header{font-weight:700;font-size:21px;letter-spacing:-.6px}img{vertical-align:middle;margin-right:6px}small,p{font-size:13px;color:#aab6cc;font-weight:400;letter-spacing:0}h1{font-size:30px;letter-spacing:-1px;margin:24px 0 12px}h2{font-size:21px;letter-spacing:-.6px}input,button{font:inherit;border:0;color:inherit;background:#1b2536;padding:13px;border-radius:13px;min-height:46px}input{min-width:0;flex:1;text-transform:uppercase}input::placeholder{text-transform:none;color:#aab6cc}button{cursor:pointer;font-weight:600}form button,#save{color:#06221e;background:#65e6c4}iframe{width:100%;height:clamp(325px,43vh,470px);border:none;border-radius:15px;background:#141d2c}a{color:#65e6c4;text-decoration:none}section{margin-top:10px}#save{font-size:14px}.row{border-top:1px solid #253044;padding:7px 0}.row button{background:none}.row button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}.active{color:#65e6c4}.remove{color:#aab6cc;font-size:14px}p{line-height:1.6}#info{color:#ffcf87}
+</style>
+<header><span><img src="180.png" width=36 alt="">Market Deck</span><small id=statusText></small></header>
+<h1 id=nameText></h1>
+<form id=search><input id=ticker aria-label="Ticker or exchange and ticker" placeholder="Ticker, e.g. NYSE:IBM" required maxlength=30 autocapitalize=characters autocomplete=off><button>View</button></form>
+<p id=info role=status></p><div id=chart></div>
+<p><a id=link target=_blank rel=noopener>Open on TradingView</a> · Prices may be delayed</p>
+<section><h2>Watchlist</h2><button id=save>+ Watch</button></section><div id=list></div>
+<p>Saved on this device. Use an exchange prefix for exact matches. The selected symbol is sent to TradingView for charting.</p>
+<script>
+const $=id=>document.getElementById(id),valid=s=>/^(?:[A-Z0-9_]+:)?[A-Z0-9][A-Z0-9.-]{0,16}$/.test(s),key=location.pathname.replace(/index.html$/,'')+'watch-v1'
+let items=[],symbol
+try{items=JSON.parse(localStorage.getItem(key)||'[]').filter(valid)}catch{}
+function update(next){
+try{localStorage.setItem(key,JSON.stringify(next));items=next;render()}catch{$('info').textContent='Device storage unavailable. Changes could not be saved.'}}
+function render(){
+$('save').disabled=items.includes(symbol);$('save').textContent=items.includes(symbol)?'✓ Watching':'+ Watch'
+$('list').innerHTML=items.length?'':'<p>Find a ticker above and tap + Watch to save it.</p>'
+items.forEach(s=>{
+let r=document.createElement('div'),b=document.createElement('button'),d=document.createElement('button')
+r.className='row';b.textContent=s;b.className=s===symbol?'active':'';b.onclick=()=>show(s)
+d.textContent='Remove';d.className='remove';d.onclick=()=>update(items.filter(x=>x!==s));r.append(b,d);$('list').append(r)})}
+function show(s){
+symbol=s;$('nameText').textContent=s;$('link').href='https://www.tradingview.com/symbols/'+s.replace(':','-')+'/'
+$('statusText').textContent=navigator.onLine?'Online':'Offline'
+$('info').textContent=navigator.onLine?'':'Reconnect to load prices and charts.'
+$('chart').replaceChildren()
+if(navigator.onLine){let f=document.createElement('iframe');f.title=s+' price chart';f.src='./chart.html?symbol='+encodeURIComponent(s);$('chart').append(f)}
+render()}
+$('search').onsubmit=e=>{e.preventDefault();let s=$('ticker').value.trim().toUpperCase();if(!valid(s)){$('info').textContent='Enter a symbol such as NASDAQ:AAPL.';return}
+$('ticker').blur();$('ticker').value='';show(s)}
+$('save').onclick=()=>update([...items,symbol])
+ononline=onoffline=()=>show(symbol)
+show(items[0]||'NASDAQ:AAPL')
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>$('info').textContent='Offline access unavailable.')
+</script></html>
