@@ -1,4 +1,4 @@
-const scope=self.registration.scope,key=scope+'deck-462',home=scope+'index.html'
+const scope=self.registration.scope,key=scope+'deck-47',home=scope+'index.html'
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 async function latest(){
  const response=await fetch(home+'?md='+Date.now(),{cache:'no-store'})
