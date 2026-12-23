@@ -25,11 +25,14 @@ dialog:has(#pickField){width:min(94vw,590px);background:#23252a}#pickField{backg
 .quotes{display:flex;gap:14px 34px;align-items:center}.stockCard{background:#191b23;border-radius:18px;padding:12px 16px 2px}.stockCard select{border-radius:22px}.stockCard #label{font-size:13px;color:#dbe3ed}.metricGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.metricGrid .row b{font-weight:500}.rangeBox{padding:34px 14px;text-align:center}.track{background:#3c526c;height:5px;border-radius:5px;position:relative;margin:18px 0}.track i{position:absolute;background:#94c2ff;width:14px;height:14px;border-radius:10px;top:-5px}#stockFrame iframe{height:370px}#sourceNote{margin:10px 0}#tv summary{font-size:13px}#zoom button.active{background:#333640;color:#fff}
 @media(max-width:1120px){.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.metricGrid{grid-template-columns:1fr;gap:0}.stockCard{padding:10px 8px}.quotes{gap:10px 16px}}
+main{padding:12px 2.4vw 60px;max-width:1420px}#feed{display:block;font-size:11px;color:#a6b1c4;margin:14px 0}#head .crumb{font-size:13px;color:#c4c7cf;padding:4px 0}#head h1{margin:9px 0;font-size:22px;font-weight:520;display:flex;align-items:center;gap:10px}.badge{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#2d323e;color:#a9cbff;font-size:18px;flex:none;overflow:hidden}.badge img{width:100%;height:100%;object-fit:cover}.quotes{gap:8px 34px;margin-bottom:17px;font-size:16px}.quotes small{display:block;font-size:12px;margin-top:3px}.quotes strong{font-size:28px;font-weight:550}.quotes .ext strong{font-size:19px}.quotes .ext{font-size:14px}.stockCard{padding:0;overflow:hidden;background:#181920;border-radius:16px}.tools{display:flex;gap:6px;align-items:center;overflow:auto;padding:7px 10px;border-bottom:1px solid #30313b}.tools>*{font:500 13px system-ui;white-space:nowrap;padding:7px 10px;background:transparent;flex:none}.tools .active,#zoom .active{background:#31343e;border-radius:16px}.tools select option{background:#20232b}.tools select:last-child{margin-left:auto;color:#b9c7dc}#curve{padding:0 9px;overflow:hidden}#curve svg{width:calc(100% - 18px)!important}#label{display:block;text-align:right;padding:6px 16px 0;font-size:11px!important}#zoom{padding:5px 9px;justify-content:flex-start;gap:2px}#zoom button{max-width:68px;font-weight:500;min-height:32px}#sourceNote{font-size:11px;color:#adb5c3;margin:5px 0}#tabs{overflow:auto;margin:4px 0 0}#tabs button{font-size:14px;font-weight:500;padding:13px 15px;white-space:nowrap}#tabs .on{border-color:#adccff;color:#d3e4ff}.metricGrid{gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}.metricGrid .row{font-size:13px;padding:12px 0;color:#bbc0cb;justify-content:space-between}.metricGrid b{color:#eef0f6}.brief{padding:14px 4px;border-bottom:1px solid #34363f;font-size:14px}.related{display:flex;gap:10px;overflow:auto}.related button{min-width:146px;flex:1;text-align:left;background:#1d2028;border-radius:14px;padding:16px}.related small{display:block;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live46{color:#93e49f}.crumb button{padding:2px 0;font-size:13px}
+@media(max-width:1040px){.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.metricGrid{grid-template-columns:1fr;gap:0}#head h1{font-size:18px}.quotes strong{font-size:24px}.quotes{font-size:14px}#tabs button{padding:12px 10px;font-size:13px}.tools>*{padding:8px 5px;font-size:12px}#zoom{padding:4px}.tools{gap:2px}.quotes .ext strong{font-size:17px}#head .pill{font-size:12px;white-space:nowrap}}
 </style>
 <header><b><img src="180.png" width=35>Market Deck</b><button class="mobile plain" onclick="drawer(true)">☰ Lists</button><form id=search><input id=query aria-label="Search for stocks, ETFs, and more" placeholder="Search for stocks, ETFs, and more" required maxlength=80 autocomplete=off><div id=results class=hits role=listbox hidden></div><button aria-label=Search><svg width=20 height=20 stroke=currentColor fill=none stroke-width=2><circle cx=8 cy=8 r=6/><path d="M13 13L19 19"/></svg></button></form><button class="plain" onclick="openPortfolio()">Portfolio</button><button class="right blue" onclick="settings()">Data</button></header>
-<div id=mask onclick="drawer(false)"></div><aside id=side></aside><main><small id=feed class=blue></small><div id=head></div><div id=plot></div><nav id=tabs></nav><div id=body></div></main><dialog id=modal></dialog>
+<div id=mask onclick="drawer(false)"></div><aside id=side></aside><main><div id=head></div><div id=plot></div><nav id=tabs></nav><div id=body></div><small id=feed class=blue></small></main><dialog id=modal></dialog>
 <script>
-const $=id=>document.getElementById(id),esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),valid=s=>/^(?:[A-Z0-9_]+:)?[A-Z0-9][A-Z0-9.-]{0,16}$/.test(s),tick=s=>s.split(':').pop(),base=location.pathname.replace(/index.html$/,''),read=k=>JSON.parse(localStorage.getItem(base+k)||'null'),names=['Overview','Analysis','Earnings','Financials','Holdings'],titles=['Income statement','Balance sheet','Cash flow']
+const $=id=>document.getElementById(id),esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),valid=s=>/^(?:[A-Z0-9_]+:)?[A-Z0-9][A-Z0-9.-]{0,16}$/.test(s),tick=s=>s.split(':').pop(),base=location.pathname.replace(/index.html$/,''),read=k=>JSON.parse(localStorage.getItem(base+k)||'null'),names=['Overview','Analysis','Earnings','Financials','Holdings','Events'],titles=['Income statement','Balance sheet','Cash flow']
 let db=read('deck2')||{lists:[{name:'Watching',items:(read('watch-v1')||[]).filter(valid)},{name:'Invest',items:[]},{name:'Equity sectors',items:[]}],positions:{}},sym=db.last||db.lists[0].items[0]||'AAPL',tab=0,stmt=0,annual=false,politics=false,example=false,token='',cache=new Map(),version=0,collapsed=new Set()
 const num=x=>typeof x==='number'&&Number.isFinite(x),money=x=>num(x)?x.toLocaleString('en-US',{style:'currency',currency:'USD'}):'—',short=x=>num(x)?x.toLocaleString('en-US',{notation:'compact',maximumFractionDigits:2}):'—',pct=x=>num(x)?'<span class="'+(x>=0?'green':'red')+'">'+(x>0?'+':'')+x.toFixed(2)+'%</span>':'—',delta=(a,b)=>num(a)&&b?(a-b)/Math.abs(b)*100:null,row=(a,b)=>'<div class=row><span>'+a+'</span><b>'+b+'</b></div>',btn=(a,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+a+'</button>',table=(h,r)=>'<div class=scroll><table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+r.map(y=>'<tr>'+y.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>',link=(url,t)=>'<a target=_blank rel="noopener noreferrer" href="'+esc(url)+'">'+t+' ↗</a>',card=(title,x)=>'<div class=card><h3>'+title+'</h3>'+x+'</div>'
 function save(){try{localStorage.setItem(base+'deck2',JSON.stringify(db))}catch{alert('Device storage unavailable. Changes are temporary.')}}
@@ -477,7 +480,7 @@ try{await keep(f,k,on,t);td=t;tdPause=0;reset(k,f)}
 catch{alert(on?'Could not save keys. Uncheck Remember to connect for this session.':'Could not clear saved keys. Please retry.')}
 finally{saving=false}}
 function settings(){
-modal('Market data · V4.5','<form id=connect><label>Finnhub · US prices<input id=fin type=password autocomplete=off placeholder="'+(fh?'Key set · leave blank to keep':'Finnhub API key')+'"></label><label>Financial Modeling Prep · research<input id=api type=password autocomplete=off placeholder="'+(token?'Key set · leave blank to keep':'FMP API key')+'"></label><label>Twelve Data · optional chart history<input id=tdKey type=password autocomplete=off placeholder="'+(td?'Key set · leave blank to keep':'Twelve Data API key')+'"></label><label><input id=remember type=checkbox '+(remembered?'checked':'')+'> Remember on this device</label><p>Use only on a personal device. Saved keys let this app reconnect automatically. Other scripts on this same site could use them. Tickers go to the providers. Use one active device at a time. Some datasets may be unavailable on free plans.</p><button class=primary>Connect</button></form>'+((fh||token||td||remembered||storeFailure)?btn('Disconnect &amp; forget keys','disconnectAll()','plain red'):'')+'<section>'+btn('Preview Apple example','preview()')+'</section>')}
+modal('Market data · V4.6','<form id=connect><label>Finnhub · US prices<input id=fin type=password autocomplete=off placeholder="'+(fh?'Key set · leave blank to keep':'Finnhub API key')+'"></label><label>Financial Modeling Prep · research<input id=api type=password autocomplete=off placeholder="'+(token?'Key set · leave blank to keep':'FMP API key')+'"></label><label>Twelve Data · optional chart history<input id=tdKey type=password autocomplete=off placeholder="'+(td?'Key set · leave blank to keep':'Twelve Data API key')+'"></label><label><input id=remember type=checkbox '+(remembered?'checked':'')+'> Remember on this device</label><p>Use only on a personal device. Saved keys let this app reconnect automatically. Other scripts on this same site could use them. Tickers go to the providers. Use one active device at a time. Some datasets may be unavailable on free plans.</p><button class=primary>Connect</button></form>'+((fh||token||td||remembered||storeFailure)?btn('Disconnect &amp; forget keys','disconnectAll()','plain red'):'')+'<section>'+btn('Preview Apple example','preview()')+'</section>')}
 $('modal').addEventListener('submit',e=>{if(e.target.id==='connect'){e.preventDefault();let f=$('fin').value.trim()||fh,k=$('api').value.trim()||token;let t=$('tdKey').value.trim()||td;if(!f&&!k&&!t)return alert('Enter at least one API key.');connectSaved(k,f,$('remember').checked,t)}})
 function stopFeed(){
 clearTimeout(retry);let old=socket;socket=null;sub.clear();if(old)old.close()
@@ -561,7 +564,7 @@ if(token)requestData(s,'extended','fmp','aftermarket-trade',{},(x,d)=>{
 let tr=x[0];if(!tr?.timestamp||!num(tr.price))return false
 let t=tr.timestamp<1e12?tr.timestamp*1000:tr.timestamp
 if(!num(t))return false
-d.ext.push([t,tr.price]);return true})
+d.ext.push([t,tr.price]);if(session(t)!=='Regular')noteTick(s,t,tr.price);return true})
 prices(s);if(span==='1D'||span==='5D')minutes(s)}
 function quoteView(){
 let d=dataset(),live=get('quote')[0]||{},q={...d.full,...live},a=d.daily,last=a.at(-1)
@@ -577,16 +580,26 @@ if(!num(price)||!prev)return ''
 let diff=price-prev
 return '<span class="'+(diff<0?'red':'green')+'">'+(diff<0?'↘ ':'↗ ')+pct(delta(price,prev))+' ('+(diff>=0?'+':'')+diff.toFixed(2)+')</span>'}
 function intraday(d){
-let a=[...d.minutes,...d.ext,...savedTicks(sym)]
+let a=[...(d.minutes.length?d.minutes:warmChart?.symbol===tick(sym)?warmChart.minutes:[]),...d.ext,...savedTicks(sym)]
 return [...new Map(a.map(x=>[x[0],x])).values()].sort((a,b)=>a[0]-b[0])}
 function heading(){
 if(example)return sampleHeading()
 let q=quoteView(),d=dataset(),a=intraday(d),date=q.timestamp?day(q.timestamp*1000):day(),saved=db.lists.some(l=>l.items.includes(sym))
-let latest=a.at(-1),target=latest&&day(latest[0])>date?day(latest[0]):date
-let pre=a.findLast(x=>day(x[0])===target&&session(x[0])==='Premarket'),post=a.findLast(x=>day(x[0])===target&&session(x[0])==='After hours'&&clock(x[0])!=='16:00')
-let ref=target>date?q.price:q.previousClose
-function ext(x,title,basis){return '<div><small>'+title+(x?' · '+clock(x[0])+' ET':'')+'</small>'+(x?precise(x[1])+' '+changeLabel(x[1],basis):'<small>Unavailable</small>')+'</div>'}
-$('head').innerHTML='<div class="flex wrap"><h1>'+esc(q.name)+'</h1>'+btn(saved?'✓ Added ▾':'＋ Lists','lists()','pill')+'</div><div class="quotes wrap"><div><span class=price>'+precise(q.price)+'</span> '+changeLabel(q.price,q.previousClose)+'<small>'+esc(sym)+(cache.get(id('quote'))?.saved?' · Last saved':'')+' · USD '+(q.timestamp?' · '+date+' '+clock(q.timestamp*1000)+' ET':'')+'</small></div>'+ext(pre,'Premarket',ref)+(post?ext(post,'After hours',q.price):'')+'<div><small>Previous close</small>'+precise(ref)+'</div></div><div class="flex wrap">'+(token||fh?btn('Refresh','reset(token)','plain blue'):btn('Connect data','settings()','pill')+btn('Preview Apple example','preview()','plain blue'))+'<small>Prices may be delayed · ET</small></div>'}
+let now=Date.now(),today=day(now),sec=(q.timestamp||0)*1000
+let pre=a.findLast(x=>day(x[0])===today&&session(x[0])==='Premarket'),post=a.findLast(x=>day(x[0])===date&&session(x[0])==='After hours'&&x[0]>sec&&x[0]>stamp(date+' 16:00:00'))
+let early=pre&&(today>date||clock(now)<'09:30'),ex=early?pre:post
+let ref=early&&date===today?q.previousClose:q.price
+let active=ex&&day(ex[0])===today&&session(now)===session(ex[0])
+let ext=ex?'<div class=ext><strong>'+precise(ex[1])+'</strong>　'+changeLabel(ex[1],ref)+'<small>'+(early?'☀ Pre-market':'☾ '+(active?'After hours':'Market closed · After hours'))+' · '+time46(ex[0])+' ET</small></div>':''
+let live=stream46.get(tick(sym)),fresh=live&&socket?.readyState===1&&now>=live&&now-live<15000&&live===sec
+let logo=d.profile.logo||get('profile')[0]?.image||'',icon=esc(tick(sym)[0])
+if(/^https:\/\//.test(logo))icon='<img referrerpolicy=no-referrer src="'+esc(logo)+'" onerror="this.replaceWith(this.parentElement.title)">'
+let exName=sym.includes(':')?sym.split(':')[0]:q.exchange||get('profile')[0]?.exchange||''
+let closed=sec&&(date<today||clock(now)>='16:00')&&clock(sec)==='16:00'
+$('head').innerHTML='<div class=crumb>'+btn('← Portfolio','openPortfolio()','plain')+'　│　'+esc(tick(sym)+(exName?':'+exName:''))+'</div><div class=flex><h1><span class=badge title="'+tick(sym)[0]+'">'+icon+'</span>'+esc(q.name)+'</h1>'+btn(saved?'✓ Added ▾':'＋ Lists','lists()','pill')+'</div><div class="quotes wrap"><div><strong>'+precise(q.price)+'</strong>　'+changeLabel(q.price,q.previousClose)+(date===today&&q.previousClose?' Today':'')+'<small>'+(fresh?'<span class=live46>● LIVE </span>':cache.get(id('quote'))?.saved?'Last saved · ':closed?'Closed · ':'')+(sec?date+' · '+time46(sec,true)+' ET · USD':'Quote unavailable')+'</small></div>'+ext+'</div>'}
+const stream46=new Map()
+function time46(t,seconds=false){return new Date(t).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',...(seconds?{second:'2-digit'}:{})})}
+setInterval(()=>{if(!portfolio&&!example&&!document.hidden&&stream46.has(tick(sym)))heading()},5000)
 function overview(){
 if(example)return sampleOverview()
 let d=dataset(),q=quoteView(),m=d.metrics,p=get('profile')[0]||{},r=get('ratios-ttm')[0]||{},fp=d.profile,last=d.daily.at(-1),closeDate=last?day(last[0]):'',quoteDate=q.timestamp?day(q.timestamp*1000):''
@@ -596,13 +609,25 @@ let high=firstNum(q.yearHigh,m['52WeekHigh'],basis.length?Math.max(...basis.map(
 let cap=firstNum(q.marketCap,p.marketCap,m.marketCapitalization*1e6,fp.marketCapitalization*1e6),eps=firstNum(r.netIncomePerShareTTM,m.epsTTM,m.epsBasicExclExtraItemsTTM,m.epsNormalizedTTM),pe=firstNum(r.priceToEarningsRatioTTM,m.peTTM,m.peBasicExclExtraTTM,eps>0?q.price/eps:undefined),yieldPct=firstNum(r.dividendYieldTTM*100,m.currentDividendYieldTTM,m.dividendYieldIndicatedAnnual)
 let vol=firstNum(q.volume,last?.[2]),avg=firstNum(p.averageVolume,m['10DayAverageTradingVolume']*1e6),fixed=x=>num(x)?x.toFixed(2):'—'
 let groups=[[['Open',precise(q.open)],['High',precise(q.dayHigh)],['Low',precise(q.dayLow)],['Market cap',short(cap)],['Avg. volume',short(avg)],['Volume'+(!num(q.volume)&&num(vol)&&closeDate!==quoteDate?' · '+closeDate:''),short(vol)]],[['Dividend yield',num(yieldPct)?fixed(yieldPct)+'%':'—'],['Last dividend',precise(p.lastDividend)],['Ex-dividend date',esc(m.dividendExDate||p.exDividendDate)],['P/E ratio',fixed(pe)],['52-week high',precise(high)],['52-week low',precise(low)]],[['EPS',money(eps)],['Beta',fixed(firstNum(p.beta,m.beta))],['Shares outstanding',short(firstNum(q.sharesOutstanding,fp.shareOutstanding*1e6))],['Employees',esc(p.fullTimeEmployees)],['Previous close',precise(q.previousClose)]]]
-return '<div class=metricGrid>'+groups.map(g=>'<div>'+g.map(x=>row(...x)).join('')+'</div>').join('')+'</div><p>'+esc(p.description||fp.finnhubIndustry||'')+'</p><div class=group>'+get('stock-peers').filter(x=>valid(x.symbol)).map(x=>btn(x.symbol,"choose('"+x.symbol+"')")).join('')+'</div>'}
-function chartSpan(i){span=periods[i];dataset().mode='auto';stockData();trace()}
+let peers=get('stock-peers').flatMap(x=>x.peersList||[x.symbol]).filter(x=>x&&valid(x)&&x!==tick(sym))
+if(!peers.length&&['GOOG','GOOGL','MSFT','NVDA','AMZN','AAPL','META'].includes(tick(sym)))peers=['AMZN','NVDA','MSFT','GOOGL','AAPL'].filter(x=>x!==tick(sym))
+let brief=num(q.price)&&q.previousClose?esc(q.name)+' '+(q.price>q.previousClose?'rose ':q.price<q.previousClose?'fell ':'was unchanged at ')+Math.abs(delta(q.price,q.previousClose)).toFixed(2)+'% from the previous close of '+precise(q.previousClose)+'.':''
+return (brief?'<div class=brief>↗　'+brief+'</div>':'')+'<div class=metricGrid>'+groups.map(g=>'<div>'+g.map(x=>row(...x)).join('')+'</div>').join('')+'</div>'+(peers.length?'<h2>Related stocks</h2><div class=related>'+peers.slice(0,6).map(x=>{let v=get('quote',x)[0];return btn(x+'<small>'+esc(companyFor(x)||x)+'</small>'+(v?precise(v.price)+' '+pct(v.changePercentage):''),"choose('"+x+"')")}).join('')+'</div>':'')+'<p>'+esc(p.description||fp.finnhubIndustry||'')+'</p>'}
+function chartSpan(i){span=periods[i];stockData();if(dataset().peer)compare46(dataset().peer);trace()}
 function chartPanel(){
-$('plot').innerHTML='<div class=stockCard><div class="flex wrap"><div><select aria-label="Chart style" id=chartKind><option>Area</option><option>Line</option></select> <select aria-label="Chart source" id=chartSource><option value=auto>Auto</option><option value=app>Market Deck</option><option value=tv>TradingView</option></select></div><span id=label></span></div><div id=curve></div><div id=stockFrame hidden></div><div class=periods id=zoom></div></div><p id=sourceNote></p>'
+$('plot').innerHTML='<div class=stockCard><div class=tools><select aria-label="Chart style" id=chartKind><option>Area</option><option>Line</option></select><button id=compare46>⇄ Compare ▾</button><select id=indicator46 aria-label="Indicators"><option value=0>Indicators</option><option value=10>10-point SMA</option><option value=20>20-point SMA</option></select><button id=mom46>🟡 Key moments</button><select aria-label="Chart source" id=chartSource><option value=app>Market Deck</option><option value=tv>TradingView</option></select></div><span id=label></span><div id=curve></div><div id=stockFrame hidden></div><div class=periods id=zoom></div></div><p id=sourceNote></p>'
 $('chartKind').value=shape;$('chartKind').onchange=e=>{shape=e.target.value;trace()}
 $('chartSource').onchange=e=>chartMode(e.target.value)
+let opts=dataset()
+$('mom46').onclick=()=>{opts.marks=!opts.marks;trace()}
+$('indicator46').value=opts.avg||0
+$('indicator46').onchange=e=>{opts.avg=+e.target.value;trace()}
+$('compare46').onclick=()=>{let v=prompt('Compare percentage change with a ticker. Clear to remove.',opts.peer||'');if(v===null)return;v=v.trim().toUpperCase();if(v&&!valid(v))return alert('Enter a ticker symbol');compare46(v)}
 stockData();trace()}
+async function compare46(v){
+let d=dataset();d.peer=v;trace()
+if(v){await (span==='1D'||span==='5D'?minutes(v):prices(v));if(d===dataset())trace()}}
+
 let td='',tdPause=0
 async function historical(s,intra){
 if(!td||tdPause>Date.now())return
@@ -651,7 +676,7 @@ if(t<current[0]&&!points.some(x=>x[0]===t))points.push([t,q.open])
 points.sort((a,b)=>a[0]-b[0])}
 return {points,intr}}
 function trace(){
-let box=$('curve');if(!box||portfolio||example||tab!==0)return
+let box=$('curve');if(!box||portfolio||example)return
 let d=dataset(),q=quoteView(),prior=warmChart?.symbol===tick(sym)?warmChart:null
 let cached=prior&&(!(d.minutes.length)&&prior.minutes.length||!d.daily.length&&prior.daily.length)
 if(cached)d={...d,minutes:d.minutes.length?d.minutes:prior.minutes,daily:d.daily.length?d.daily:prior.daily}
@@ -667,7 +692,9 @@ let missing=a.length<2||one&&!a.some((x,i)=>i&&x[0]-a[i-1][0]<=900000)
 let partial=one&&(gaps||sparse&&a.length&&clock(a[0][0])>'09:35')||span==='5D'&&new Set(a.map(x=>day(x[0]))).size<5
 let regularStart=one&&a.find(x=>session(x[0])==='Regular')
 if(one&&regularStart&&clock(regularStart[0])>'09:45')partial=true
-let mode=d.mode||'auto',useTV=mode==='tv'||mode==='auto'&&(missing||partial)
+$('mom46').className=d.marks?'active':''
+$('compare46').textContent=d.peer?'⇄ '+d.peer+' ▾':'⇄ Compare ▾'
+let mode=d.mode==='tv'?'tv':'app',useTV=mode==='tv';if(partial)$('sourceNote').textContent+=' · Partial history'
 $('chartSource').value=mode
 $('stockFrame').hidden=!useTV;box.hidden=useTV
 let provider=intr?d.minuteProvider:d.dayProvider
@@ -676,11 +703,19 @@ if(useTV||missing){
 $('label').textContent='Previous close '+precise(prev)
 if(useTV){fallbackFrame()
 $('sourceNote').textContent=mode==='tv'?'TradingView · '+span:(d.pending.size?'Checking history…':'TradingView · '+span+' · Main feed has partial history. Select Market Deck to view its saved points.')
-}else{box.innerHTML='<div class=rangeBox>Waiting for more trades. Select TradingView for a separate chart.</div>'}
+}else{box.innerHTML='<div class=rangeBox>No continuous history for this range yet. Try another range or select TradingView in the chart toolbar for a separate, possibly delayed feed.</div>'}
 return}
-let w=Math.max(280,box.clientWidth),h=248,left=60,right=w-13,bottom=212,min=Math.min(...a.map(x=>x[1])),max=Math.max(...a.map(x=>x[1]))
+let w=Math.max(260,box.clientWidth-18),h=248,left=60,right=w-13,bottom=212,min=Math.min(...a.map(x=>x[1])),max=Math.max(...a.map(x=>x[1]))
 if(one&&num(prev)){min=Math.min(min,prev);max=Math.max(max,prev)}
 let pad=(max-min)*.15||Math.max(max*.002,.01);min-=pad;max+=pad
+let comp=[]
+if(d.peer){
+let bars=intr?dataset(d.peer).minutes:dataset(d.peer).daily
+let b=new Map(bars.map(r=>[intr?Math.floor(r[0]/60000):day(r[0]),r[1]]))
+let anchor
+a.forEach(([t,p],i)=>{let v=b.get(intr?Math.floor(t/60000):day(t));if(v){anchor??=p/v;comp.push([i,v*anchor])}})
+if(comp.length>1){min=Math.min(min,...comp.map(r=>r[1]));max=Math.max(max,...comp.map(r=>r[1]))}
+$('sourceNote').textContent+=' · '+d.peer+(comp.length>1?' in blue · rebased at first shared price':' · No matching history yet')}
 let x=i=>left+(right-left)*(one?(a[i][0]-a[0][0])/(a.at(-1)[0]-a[0][0]||1):i/(a.length-1))
 let y=p=>18+(max-p)/(max-min)*(bottom-18),tone=a.at(-1)[1]>=(one&&num(prev)?prev:a[0][1])?'#91e69d':'#ff9fae'
 let svg='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;touch-action:pan-y;display:block" role=img aria-label="Price history"><defs><linearGradient id=wash x2="0" y2="1"><stop stop-color="'+tone+'" stop-opacity=".37"/><stop offset="100%" stop-color="'+tone+'" stop-opacity=".01"/></linearGradient></defs>'
@@ -690,9 +725,11 @@ let count=Math.min(w<470?3:5,a.length)
 for(let j=0;j<count;j++){
 let i=Math.round(j*(a.length-1)/(count-1))
 if(one){let u=left+(right-left)*j/(count-1);while(i>0&&x(i)>u)i--;while(i<a.length-1&&x(i)<u)i++}
-let t=a[i][0],label=one?clock(t):new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',...(span==='MAX'||span==='5Y'?{year:'2-digit'}:{day:'numeric'})})
+let t=a[i][0],label=one?time46(t):new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',...(span==='MAX'||span==='5Y'?{year:'2-digit'}:{day:'numeric'})})
 if(j>0&&j<count-1&&(x(i)<left+53||x(i)>right-53))continue
 svg+='<path stroke="#363944" d="M'+x(i)+' 12V212"/>'+textAt(x(i),236,label,j===0?'start':j===count-1?'end':'middle')}
+let largest=Math.max(0,...a.map(r=>r[2]||0))
+if(largest)a.forEach((r,i)=>{if(r[2]>0)svg+='<path stroke="'+(i&&r[1]<a[i-1][1]?'#fc9298':'#90dfa1')+'" opacity=".42" stroke-width="'+Math.max(1,Math.min(6,(right-left)/a.length*.8))+'" d="M'+x(i)+' 212v-'+(46*r[2]/largest)+'"/>'})
 let runs=[]
 for(let i=1;i<a.length;i++){
 if(one&&a[i][0]-a[i-1][0]>900000)continue
@@ -703,6 +740,16 @@ for(let r of runs){
 if(shape==='Area'&&!r.ext)svg+='<path d="'+r.path+' V212 H'+x(r.start)+' Z" fill="url(#wash)"/>'
 svg+='<path d="'+r.path+'" stroke="'+(r.ext?'#afb6c7':tone)+'" stroke-width="2" fill="none" stroke-linejoin="round"/>'}
 if(one&&num(prev))svg+='<path d="M'+left+' '+y(prev)+'H'+right+'" stroke="#c3c8cf" stroke-dasharray="2 5"/>'+textAt(right,y(prev)-6,'Prev. close '+precise(prev),'end')
+if(comp.length>1)svg+='<polyline points="'+comp.map(([i,p])=>x(i)+','+y(p)).join(' ')+'" stroke="#86b9ff" stroke-width="2" fill="none"/>'
+if(d.marks){
+let ranked=a.map((v,i)=>i).sort((i,j)=>a[i][1]-a[j][1])
+for(let i of [ranked[0],ranked.at(-1)])svg+='<circle fill="#ffd17b" cx="'+x(i)+'" cy="'+y(a[i][1])+'" r="5"/>'
+$('sourceNote').textContent+=' · Low '+precise(a[ranked[0]][1])+' / High '+precise(a[ranked.at(-1)][1])}
+if(d.avg){
+let n=d.avg,pts=[]
+for(let i=n-1;i<a.length;i++)pts.push(x(i)+','+y(a.slice(i-n+1,i+1).reduce((t,r)=>t+r[1],0)/n))
+svg+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#ffc579" stroke-width="1.6"/>'
+if(pts.length<2)$('sourceNote').textContent+=' · Too few points for SMA'}
 box.innerHTML=svg+'<path id=guide stroke="#bbc1d2" stroke-dasharray="3 4"/><circle id=mark r="5" fill="'+tone+'"/></svg>'
 function hover(i){
 let [t,p]=a[i];$('mark').setAttribute('cx',x(i));$('mark').setAttribute('cy',y(p));$('guide').setAttribute('d','M'+x(i)+' 15V212')
@@ -752,7 +799,7 @@ w.onmessage=e=>{if(socket!==w)return;lastSocketSignal=Date.now()
 let m;try{m=JSON.parse(e.data)}catch{return}
 if(m.type==='error'){state='Stream error · check key or symbol';feedStatus();return}
 backoff=2000
-if(m.type==='trade'&&Array.isArray(m.data))for(let x of m.data)if(sub.has(x.s)){lastTrade=Date.now();if(num(x.t)&&x.p>0&&num(x.p)&&session(x.t)!=='Regular'){
+if(m.type==='trade'&&Array.isArray(m.data))for(let x of m.data)if(sub.has(x.s)){lastTrade=Date.now();if(num(x.t)&&num(x.p)&&x.p>0)stream46.set(x.s,x.t);if(num(x.t)&&x.p>0&&num(x.p)&&session(x.t)!=='Regular'){
 noteTick(x.s,x.t,x.p);schedule()
 }else updateQuote(x.s,x.p,x.t)}}
 w.onclose=()=>{if(socket!==w)return;socket=null;sub.clear();state='Stream offline · retrying';feedStatus();retry=setTimeout(sync,backoff);backoff=Math.min(backoff*2,60000)}
@@ -774,7 +821,7 @@ grades:[['Samik Chatterjee · J.P. Morgan','Buy',355,'12-21'],['Amit Daryanani �
 earnings:[{date:'2026-11-02',epsActual:2.1,epsEstimated:1.99,revenueActual:114480000000,revenueEstimated:113350000000}],
 'income-statement':[[114.48,59.66,11.73,7.46,19.19],[109.42,54.65,11.73,7.35,19.08],[111.18,56.4,11.42,7.48,18.9],[143.76,74.53,10.89,7.49,18.38]].map((a,i)=>{let [revenue,costOfRevenue,researchAndDevelopmentExpenses,sellingGeneralAndAdministrativeExpenses,operatingExpenses]=a.map(v=>v*1e9);return {date:['Sep 2026','Jun 2026','Mar 2026','Dec 2025'][i],revenue,costOfRevenue,researchAndDevelopmentExpenses,sellingGeneralAndAdministrativeExpenses,operatingExpenses}}),
 'insider-trading/search':[{reportingName:'Ben Borders',typeOfOwner:'CAO',transactionType:'Buy',transactionDate:'2026-12-17',securitiesTransacted:114,amount:'$37.36K'},{reportingName:'Sabih Khan',typeOfOwner:'COO',transactionType:'Sale',transactionDate:'2026-11-30',securitiesTransacted:110000,amount:'$38.81M'}]}
-const financial=['income-statement','balance-sheet-statement','cash-flow-statement'],paths=()=>[['profile','ratios-ttm','stock-peers'],['grades-consensus','price-target-consensus','grades','tipranks-search'],['earnings'],[financial[stmt]],politics?['house-trades','senate-trades']:['insider-trading/search']][tab]
+const financial=['income-statement','balance-sheet-statement','cash-flow-statement'],paths=()=>[['profile','ratios-ttm','stock-peers'],['grades-consensus','price-target-consensus','grades','tipranks-search'],['earnings'],[financial[stmt]],politics?['house-trades','senate-trades']:['insider-trading/search'],['earnings']][tab]
 function id(path,s=sym){return tick(s)+'/'+path+(financial.includes(path)?annual?'FY':'quarter':'')}
 function get(path,s=sym){return example&&s===sym?(annual&&financial.includes(path)?[]:sample[path]||[]):cache.get(id(path,s))?.rows||[]}
 async function load(path,s=sym){
@@ -808,7 +855,7 @@ let v=++version;if(portfolio)return portfolioView(v);$("tabs").hidden=false
 $('tabs').innerHTML=names.map((n,i)=>btn(n,'tab='+i+';draw()',i===tab?'on':'')).join('')
 $('tabs').scrollLeft=$('tabs').querySelector('.on').offsetLeft-$('tabs').offsetLeft-65
 $('plot').replaceChildren();$('plot').dataset.id=''
-if(tab===0&&!example)chartPanel()
+if(!example)chartPanel()
 let requests=token&&!example?['quote',...paths()].map(p=>load(p)):[]
 function paint(){if(v===version){heading();sidebar();render();feedStatus();trace()}}
 paint()
@@ -842,11 +889,14 @@ return '<div class=group>'+titles.map((x,i)=>btn(x,'stmt='+i+';draw()',i===stmt?
 function holdings(){
 let a=politics?[...get('house-trades'),...get('senate-trades')]:get('insider-trading/search')
 return '<div class=group>'+['Insiders','Politicians'].map((x,i)=>btn(x,'politics='+!!i+';draw()',!!i===politics?'active':'plain')).join('')+'</div><h2>'+(politics?'Congressional disclosures':'Insider transactions')+'</h2>'+table([politics?'Member':'Insider',politics?'Office':'Position','Type','Date','Shares','Amount'],a.slice().sort((a,b)=>String(b.transactionDate).localeCompare(a.transactionDate)).map(x=>[esc(x.reportingName||[x.firstName,x.lastName].join(' ')),esc(x.typeOfOwner??x.office),esc(x.transactionType??x.type),esc(x.transactionDate),short(x.securitiesTransacted),esc(x.amount??money(x.securitiesTransacted*priceIf(x.price)))]))}
+function events46(){
+let a=get('earnings').filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))
+return '<h2>Events</h2>'+(!a.length?'<p>No earnings dates supplied.</p>':table(['Date','Event','EPS estimate'],a.map(x=>[esc(x.date),x.epsActual!=null?'Earnings reported':'Expected earnings',precise(x.epsEstimated)])))}
 function render(){
 let path=paths(),err=path.filter(p=>!get(p).length),loading=path.some(p=>cache.get(id(p))?.pending)
 let hint=!tab&&!example?(token||fh?'Available sources · '+[fh?'Finnhub':'',token?'FMP':''].filter(Boolean).join(' / ')+' · — means data unavailable.':'Connect Data to load quotes and company metrics.'):example?'Example only · Missing fields were not in the photos.':!token?'Connect an FMP key under Data to populate this view.':loading?'Loading research…':err.length?'Unavailable or empty · '+err.map(p=>p+' '+esc(cache.get(id(p))?.error||'')).join(' · ')+'. Check ticker, plan and request limit.':'Source · Financial Modeling Prep'
 if(!tab&&!example&&Object.keys(dataset().errors).length)hint+='<details><summary>Data availability</summary>'+esc(Object.entries(dataset().errors).map(([k,v])=>k+' · '+v).join(' / '))+'</details>'
-$('body').innerHTML='<p>'+hint+'</p>'+[overview,analysis,earnings,statements,holdings][tab]()+'<section>'+link('https://www.google.com/finance/quote/'+tick(sym)+':'+(sym.includes(':')?sym.split(':')[0]:(get('quote')[0]?.exchange||'NASDAQ'))+(['','/analysis','/earnings','/financials','/holdings'][tab]),'Google Finance · '+names[tab])+'</section>'
+$('body').innerHTML=[overview,analysis,earnings,statements,holdings,events46][tab]()+'<p>'+hint+'</p>'+'<section>'+btn('Refresh','reset(token)','plain blue')+link('https://www.google.com/finance/quote/'+tick(sym)+':'+(sym.includes(':')?sym.split(':')[0]:(get('quote')[0]?.exchange||'NASDAQ'))+(['','/analysis','/earnings','/financials','/holdings','/earnings'][tab]),'Google Finance · '+names[tab])+'</section>'
 }
 let warmChart=null
 function saveSnapshot(){
