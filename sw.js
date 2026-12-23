@@ -1,4 +1,4 @@
-const key=self.registration.scope+'deck-2'
+const key=self.registration.scope+'deck-3'
 
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(key)
