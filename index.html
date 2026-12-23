@@ -140,7 +140,7 @@ let k=token
 for(let s of Object.keys(db.positions)){
 if(k!==token)break
 if(series.has(s))continue
-try{let res=await fetch('https://financialmodelingprep.com/stable/historical-price-eod/light?'+new URLSearchParams({symbol:tick(s),from:'1970-01-01',to:day(),apikey:k}),{cache:'no-store',signal:AbortSignal.timeout(15000)})
+try{let res=await marketFetch50('https://financialmodelingprep.com/stable/historical-price-eod/light?'+new URLSearchParams({symbol:tick(s),from:'1970-01-01',to:day(),apikey:k}),{cache:'no-store',signal:AbortSignal.timeout(15000)})
 let data=await res.json();if(k===token&&Array.isArray(data)&&data.length)series.set(s,new Map(data.filter(x=>num(x.price)).map(x=>[x.date,x.price])))}catch{}
 }
 busy=false;if(portfolio)chart()}
@@ -269,7 +269,7 @@ for(let source of [fh?'Finnhub':'',token?'FMP':''].filter(Boolean)){
 let isFinn=source==='Finnhub'
 let url=isFinn?'https://finnhub.io/api/v1/search?'+new URLSearchParams({q,exchange:'US'}):'https://financialmodelingprep.com/stable/'+(/^[A-Z.\-]{1,5}$/.test(q)?'search-symbol':'search-name')+'?'+new URLSearchParams({query:q,limit:'15',apikey:token})
 try{
-let res=await fetch(url,{signal,cache:'no-store',referrerPolicy:'no-referrer',headers:isFinn?{'X-Finnhub-Token':fh}:{}})
+let res=await marketFetch50(url,{signal,cache:'no-store',referrerPolicy:'no-referrer',headers:isFinn?{'X-Finnhub-Token':fh}:{}})
 if(!res.ok){problem=source+' '+res.status;continue}
 let data=await res.json(),rows=isFinn?data.result:data
 if(!Array.isArray(rows)){problem=source+' unavailable';continue}
@@ -296,7 +296,7 @@ return category(x)+' · US'}
 function priceLabel(x){
 let q=cache.get(id('quote',x.s))?.rows[0]
 if(!num(q?.price))return '<small>—</small>'
-return precise(q.price)+'<small>'+(cache.get(id('quote',s))?.saved?'Saved · ':'')+pct(q.changePercentage)+'</small>'}
+return precise(q.price)+'<small>'+(cache.get(id('quote',x.s))?.saved?'Saved · ':'')+pct(q.changePercentage)+'</small>'}
 function showPicker(){
 let d=$('modal')
 d.innerHTML='<h2>Add to Stock Portfolio</h2><div class=well><input id=pickField aria-label="Search symbols" autocomplete=off placeholder="Search symbols"><div class=hits id=pickHits role=listbox hidden></div></div><div class="flex foot"><button class="plain blue" id=backPick>Cancel</button><button id=continuePick disabled class=primary>Add</button></div>'
@@ -442,6 +442,162 @@ minutes(s)
 }}
 setInterval(updateHistory,30000)
 
+// Device-local request counters and cache. No request headers or credentials are stored.
+const DAY50=86400000,limits50={fh:[60,0,'Finnhub'],td:[8,800,'Twelve Data'],fmp:[0,250,'FMP']},stats50={},pending50=new Map(),memo50=new Map(),retry50=new Map(),stale50=new Map()
+let hits50=0,storage50=true
+for(let p of Object.keys(limits50)){
+ let data
+ try{data=read('usage50-'+p)}catch{}
+ stats50[p]={calls:[],until:0,strikes:0,status:'Waiting',...data}
+}
+function prune50(p){
+ let st=stats50[p],t=Date.now()
+ st.calls=st.calls.filter(n=>n>t-(limits50[p][1]?DAY50:60000)&&n<=t)
+ return st.calls.filter(n=>n>t-60000)
+}
+function log50(p){
+ try{localStorage.setItem(base+'usage50-'+p,JSON.stringify(stats50[p]))}catch{storage50=false}
+}
+function usage50(){
+ let el=$('usage50');if(!el)return
+ let html=''
+ for(let p of Object.keys(limits50)){
+ let [min,daily,label]=limits50[p],minute=prune50(p).length,st=stats50[p],on=p==='fh'?fh:p==='td'?td:token
+ let msg=!on?'No key':st.until>Date.now()?'Paused until '+new Date(st.until).toLocaleString():st.status
+ let info=[min?minute+' / '+min+' in 60s':'',daily?st.calls.length+' / '+daily+' in 24h · ~'+Math.max(0,daily-st.calls.length)+' left':'',p==='fh'&&on?sub.size+' / 50 stream symbols':''].filter(Boolean).join(' · ')
+ html+='<div style="border-bottom:1px solid #444;padding:8px 0"><b>'+label+'</b> · '+esc(msg)+'<small style="display:block">'+info+'</small></div>'
+ }
+ el.innerHTML=html+'<small>Estimates from this installation only. Rolling windows can differ from provider resets. '+hits50+' requests saved this session.'+(storage50?'':' Device cache limited.')+'</small>'
+}
+setInterval(usage50,2000)
+const history50=new Promise(resolve=>{
+ try{
+ let r=indexedDB.open('MarketDeck50-'+base,1)
+ r.onupgradeneeded=()=>r.result.createObjectStore('data')
+ r.onerror=r.onblocked=()=>resolve(null)
+ r.onsuccess=()=>resolve(r.result)
+ setTimeout(()=>resolve(null),1200)
+ }catch{resolve(null)}
+})
+async function disk50(k,v){
+ let db50=await history50
+ if(!db50){storage50=false;return}
+ return new Promise(resolve=>{
+ try{
+ let tx=db50.transaction('data',v?'readwrite':'readonly'),store=tx.objectStore('data'),r=v?store.put(v,k):store.get(k)
+ tx.oncomplete=()=>resolve(r.result)
+ tx.onabort=()=>{storage50=false;resolve()}
+ }catch{storage50=false;resolve()}
+ })
+}
+history50.then(db=>{
+ if(!db)return
+ try{let tx=db.transaction('data','readwrite'),r=tx.objectStore('data').openCursor()
+ r.onsuccess=()=>{let c=r.result;if(!c)return;if(c.value.at<Date.now()-35*DAY50)c.delete();c.continue()}}catch{}
+})
+function ttl50(path,params){
+ if(path==='quote')return 12000
+ if(path==='aftermarket-trade')return 300000
+ if(path==='time_series')return params.get('interval')==='1day'?DAY50:300000
+ if(path==='candle')return params.get('resolution')==='D'?DAY50:300000
+ if(path.startsWith('historical-chart'))return 300000
+ if(['profile2','stock-peers'].includes(path))return 30*DAY50
+ if(['income-statement','cash-flow-statement','balance-sheet-statement'].includes(path))return 7*DAY50
+ if(path.startsWith('search'))return 3600000
+ return DAY50
+}
+function retryAt50(p){
+ let t=Date.now(),st=stats50[p],a=prune50(p),[m,d]=limits50[p]
+ return Math.max(st.until,d&&st.calls.length>=d?st.calls[0]+DAY50+1000:0,m&&a.length>=m?a[0]+61000:0)
+}
+async function marketFetch50(url,opts={}){
+ const u=new URL(url),p=u.hostname==='finnhub.io'?'fh':u.hostname==='api.twelvedata.com'?'td':'fmp',st=stats50[p],path=u.pathname.split('/').pop()
+ u.searchParams.delete('apikey')
+ const symbol=u.searchParams.get('symbol')||'',ttl=ttl50(path,u.searchParams),live=path==='quote'
+ if(path==='candle'||path.startsWith('historical-')){let from=u.searchParams.get('from');u.searchParams.set('from',from==='1970-01-01'||from==='0'?'max':path==='candle'?'range':from?.slice(0,7)||'');u.searchParams.delete('to')}
+ let key=u.toString(),t=Date.now(),search=path.startsWith('search'),durable=!live&&!search,old=memo50.get(key)
+ if(!old&&durable)old=await disk50(key)
+ if(old&&path==='aftermarket-trade'&&Date.now()-old.at>DAY50)old=null
+ if(opts.signal?.aborted)throw Error('Cancelled')
+ const reply=(row,stale=false)=>({ok:true,status:200,saved50:stale,at50:row.at,json:async()=>row.data})
+ if(old&&financial.includes(path)){
+ const earnings=get('earnings',symbol)
+ if(earnings.some(x=>x.date>=day(old.at)&&x.date<=day()&&old.at<t-DAY50))old={...old,at:old.at,expired:true}
+ }
+ if(old&&!old.expired&&t-old.at<ttl&&t>=old.at&&!(path==='time_series'&&day(t)!==day(old.at))){hits50++;return reply(old)}
+ if(!search&&pending50.has(key))return pending50.get(key)
+ function failed(status,next){
+ if(symbol&&!search&&!live&&next)retry50.set(key,{at:next,p,s:symbol,path})
+ if(old&&!live&&!search&&Date.now()-old.at<35*DAY50){
+ stale50.set(key,{s:symbol,at:old.at,path})
+ return reply(old,true)}
+ return {ok:false,status,json:async()=>({code:status})}
+ }
+ let run=(async()=>{
+ let now=Date.now(),recent=prune50(p),wait=retryAt50(p)
+ if(p==='fh'&&!live&&recent.length>=52)wait=Math.max(wait,recent[0]+61000)
+ if(wait>now){if(st.until<wait&&!(p==='fh'&&!live&&recent.length<60)){st.until=wait;log50(p)}return failed(429,wait)}
+ if(navigator.onLine===false)return failed(503,now+60000)
+ st.calls.push(now);log50(p)
+ try{
+ const r=await fetch(url,opts)
+ let data
+ if(r.ok)data=await r.json()
+ let code=r.ok?(Number(data?.code)>=400?Number(data.code):200):r.status
+ if(code===429){
+ let h=r.headers?.get('Retry-After'),server=h?(isFinite(+h)?Date.now()+Number(h)*1000:Date.parse(h)):0
+ st.strikes=Math.min(8,st.strikes+1)
+ st.until=Math.max(server||0,Date.now()+Math.min(3600000,(p==='fmp'?300000:62000)*2**(st.strikes-1)))
+ st.status='Rate limited';log50(p);return failed(429,st.until)
+ }
+ if(code!==200){st.status='HTTP '+code;log50(p);return failed(code,code>=500?Date.now()+120000:0)}
+ if(!data||data.error||data['Error Message'])return failed(502,Date.now()+300000)
+ st.status='Last success '+new Date().toLocaleString();if(st.until<Date.now())st.strikes=0
+ log50(p)
+ retry50.delete(key);stale50.delete(key)
+ let row={data,at:Date.now()}
+ if((!Array.isArray(data)||data.length||path!=='aftermarket-trade')&&(!live||data.c||data.length)){
+ memo50.set(key,row);if(memo50.size>90)memo50.delete(memo50.keys().next().value)
+ if(durable)disk50(key,row)
+ }
+ return reply(row)
+ }catch(e){if(opts.signal?.aborted&&opts.signal.reason?.name==='AbortError')throw e
+ st.status='Network unavailable';return failed(503,Date.now()+60000)}
+ })()
+ if(!search)pending50.set(key,run)
+ try{return await run}finally{pending50.delete(key)}
+}
+let lastRetry50=0
+function recovery50(){
+ if(document.hidden||example||navigator.onLine===false)return
+ let now=Date.now(),s=tick(sym),d=dataset()
+ if(portfolio){
+ if(!busy&&token&&historyMode==='holdings'&&range!=='1D'&&retryAt50('fmp')<=now&&[...retry50.values()].some(x=>x.p==='fmp'&&x.at<=now&&Object.keys(db.positions).some(k=>tick(k)===x.s)&&x.path.startsWith('historical-'))){
+ for(let [key,x] of retry50)if(x.path.startsWith('historical-')&&x.at<=now)retry50.delete(key)
+ backfill()
+ }
+ return
+ }
+ let due=[...retry50].filter(([,x])=>x.s===s&&x.at<=now&&retryAt50(x.p)<=now)
+ if(d.loadedDay50&&d.loadedDay50!==day(now)){stockData()}
+ if(due.length&&now-lastRetry50>12000){
+ lastRetry50=now
+ for(let [key,x] of due){
+ if(paths().includes(x.path)||['aftermarket-trade','quote','metric','profile2','time_series','candle'].includes(x.path)||x.path.startsWith('historical-'))retry50.delete(key)
+ else {let e=cache.get(id(x.path));if(e?.error||e?.stale50)cache.delete(id(x.path));retry50.delete(key)}
+ }
+ for(let key of Object.keys(d.errors))if(/429|503|50[024]|unavailable/i.test(d.errors[key]))d.done.delete(key)
+ for(let k of d.staleKeys50||[])d.done.delete(k)
+ for(let path of paths()){let k=id(path),e=cache.get(k);if(e?.error||e?.stale50)cache.delete(k)}
+ stockData();if(token)Promise.all(paths().map(path=>load(path))).then(()=>{if(!portfolio&&!example)render()})
+ }
+ if(token&&clock(now)>='04:00'&&(clock(now)<'09:30'||clock(now)>='16:00')&&clock(now)<'20:10'&&new Date(now).getDay()%6&&now-(d.extAt50||0)>900000&&retryAt50('fmp')<=now){
+ d.done.delete('extended');stockData()
+ }
+}
+setInterval(recovery50,15000)
+window.addEventListener('online',()=>{for(let v of retry50.values())if(stats50[v.p].until<=Date.now())v.at=0;recovery50();sync()})
+
 function feedStatus(){
 const el=$('feed')
 if(!el)return
@@ -484,7 +640,7 @@ try{await keep(f,k,on,t);td=t;tdPause=0;reset(k,f)}
 catch{alert(on?'Could not save keys. Uncheck Remember to connect for this session.':'Could not clear saved keys. Please retry.')}
 finally{saving=false}}
 function settings(){
-modal('Market data · V4.7','<button type=button class="plain blue" onclick="checkRelease(this)">Check for updates</button><form id=connect><label>Finnhub · US prices<input id=fin type=password autocomplete=off placeholder="'+(fh?'Key set · leave blank to keep':'Finnhub API key')+'"></label><label>Financial Modeling Prep · research<input id=api type=password autocomplete=off placeholder="'+(token?'Key set · leave blank to keep':'FMP API key')+'"></label><label>Twelve Data · optional chart history<input id=tdKey type=password autocomplete=off placeholder="'+(td?'Key set · leave blank to keep':'Twelve Data API key')+'"></label><label><input id=remember type=checkbox '+(remembered?'checked':'')+'> Remember on this device</label><p>Use only on a personal device. Saved keys let this app reconnect automatically. Other scripts on this same site could use them. Tickers go to the providers. Use one active device at a time. Some datasets may be unavailable on free plans.</p><button class=primary>Connect</button></form>'+((fh||token||td||remembered||storeFailure)?btn('Disconnect &amp; forget keys','disconnectAll()','plain red'):'')+'<section>'+btn('Preview Apple example','preview()')+'</section>')}
+modal('Market data · V5.0.1','<button type=button class="plain blue" onclick="checkRelease(this)">Check for updates</button><form id=connect><label>Finnhub · US prices<input id=fin type=password autocomplete=off placeholder="'+(fh?'Key set · leave blank to keep':'Finnhub API key')+'"></label><label>Financial Modeling Prep · research<input id=api type=password autocomplete=off placeholder="'+(token?'Key set · leave blank to keep':'FMP API key')+'"></label><label>Twelve Data · optional chart history<input id=tdKey type=password autocomplete=off placeholder="'+(td?'Key set · leave blank to keep':'Twelve Data API key')+'"></label><label><input id=remember type=checkbox '+(remembered?'checked':'')+'> Remember on this device</label><p>Use only on a personal device. Saved keys let this app reconnect automatically. Other scripts on this same site could use them. Tickers go to the providers. Use one active device at a time. Some datasets may be unavailable on free plans.</p><button class=primary>Connect</button></form>'+((fh||token||td||remembered||storeFailure)?btn('Disconnect &amp; forget keys','disconnectAll()','plain red'):'')+'<section><h3>API usage</h3><div id=usage50></div></section><section>'+btn('Preview Apple example','preview()')+'</section>');usage50()}
 $('modal').addEventListener('submit',e=>{if(e.target.id==='connect'){e.preventDefault();let f=$('fin').value.trim()||fh,k=$('api').value.trim()||token;let t=$('tdKey').value.trim()||td;if(!f&&!k&&!t)return alert('Enter at least one API key.');connectSaved(k,f,$('remember').checked,t)}})
 function stopFeed(){
 clearTimeout(retry);let old=socket;socket=null;sub.clear();if(old)old.close()
@@ -492,7 +648,7 @@ clearTimeout(retry);let old=socket;socket=null;sub.clear();if(old)old.close()
 function reset(k='',f=fh){
 if($('tdKey'))$('tdKey').value='';if($('api'))$('api').value='';if($('fin'))$('fin').value=''
 nextCall=0;if(f!==fh){blockedUntil=0;stopFeed();trail.clear();lastTrade=0;state='';backoff=2000}
-market.clear();directoryCache.clear();epoch++;token=k;fh=f;series.clear();cache.clear();example=false;$('modal').close();draw()}
+saveSnapshot();market.clear();directoryCache.clear();epoch++;token=k;fh=f;series.clear();cache.clear();if(k||f)restoreSnapshot();example=false;$('modal').close();draw()}
 function schedule(){
 if(painting)return
 painting=setTimeout(()=>{painting=0;if(example||document.hidden)return
@@ -516,16 +672,20 @@ if(!Array.isArray(rows))return []
 return rows.filter(x=>typeof x.date==='string').map(x=>[stamp(x.date),firstNum(x.close,x.price),x.volume,x.high,x.low]).filter(x=>num(x[0])&&x[1]>0).sort((a,b)=>a[0]-b[0])}
 async function requestData(s,key,service,path,args,extract){
 let d=dataset(s),v=epoch
-if(d.pending.has(key)||d.done.has(key))return
+if(d.pending.has(key))return
+if(d.done.has(key))return
 d.pending.add(key)
 try{
+if(key==='extended')d.extAt50=Date.now()
 let fin=service==='fh',opts={cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(13000)}
 let params=new URLSearchParams({symbol:tick(s),...args})
 if(fin)opts.headers={'X-Finnhub-Token':fh};else params.set('apikey',token)
-let response=await fetch((fin?'https://finnhub.io/api/v1/':'https://financialmodelingprep.com/stable/')+path+'?'+params,opts)
+let response=await marketFetch50((fin?'https://finnhub.io/api/v1/':'https://financialmodelingprep.com/stable/')+path+'?'+params,opts)
 if(!response.ok)throw Error('HTTP '+response.status)
 let data=await response.json()
 if(v!==epoch)return
+delete d.errors[key]
+if(response.saved50)(d.staleKeys50??=new Set()).add(key);else d.staleKeys50?.delete(key)
 if(!extract(data,d))d.errors[key]='no data'
 }catch(e){d.errors[key]=/^HTTP [0-9]+$/.test(e.message)?e.message:'unavailable'}
 finally{d.pending.delete(key);d.done.add(key);if(v===epoch&&tick(sym)===tick(s)&&!portfolio&&!example)schedule()}}
@@ -560,15 +720,17 @@ if(v===epoch&&token&&!dataset(s).minutes.length)await requestData(s,'recent intr
 if(v===epoch&&fh&&!dataset(s).minutes.length)await candles(s,'5m candles','5',from,true)}
 function stockData(){
 let s=sym
+let ds=dataset(s)
+if(ds.loadedDay50!==day()){ds.done.clear();ds.loadedDay50=day()}
 if(fh){
 requestData(s,'metrics','fh','stock/metric',{metric:'all'},(x,d)=>{d.metrics=x.metric||{};return Object.keys(d.metrics).length})
 requestData(s,'company','fh','stock/profile2',{},(x,d)=>{d.profile=x||{};return !!x?.name})}
-if(token&&fh)requestData(s,'detailed quote','fmp','quote',{},(x,d)=>{d.full=x[0]||{};return num(d.full.price)})
-if(token)requestData(s,'extended','fmp','aftermarket-trade',{},(x,d)=>{
+if(token&&fh&&!td)requestData(s,'detailed quote','fmp','quote',{},(x,d)=>{d.full=x[0]||{};return num(d.full.price)})
+if(token&&(clock(Date.now())<'09:30'||clock(Date.now())>='16:00'))requestData(s,'extended','fmp','aftermarket-trade',{},(x,d)=>{
 let tr=x[0];if(!tr?.timestamp||!num(tr.price))return false
 let t=tr.timestamp<1e12?tr.timestamp*1000:tr.timestamp
 if(!num(t))return false
-d.ext.push([t,tr.price]);if(session(t)!=='Regular')noteTick(s,t,tr.price);return true})
+if(!d.ext.some(r=>r[0]===t))d.ext.push([t,tr.price]);if(session(t)!=='Regular')noteTick(s,t,tr.price);return true})
 prices(s);if(span==='1D'||span==='5D')minutes(s)}
 function quoteView(){
 let d=dataset(),live=get('quote')[0]||{},q={...d.full,...live},a=d.daily,last=a.at(-1)
@@ -611,7 +773,7 @@ let d=dataset(),q=quoteView(),m=d.metrics,p=get('profile')[0]||{},r=get('ratios-
 let history=d.daily.filter(x=>x[0]>=Date.now()-364*86400000),basis=history.length>220?history:[]
 basis=basis.filter(x=>num(x[3])&&num(x[4]));if(basis.length<220)basis=[]
 let high=firstNum(q.yearHigh,m['52WeekHigh'],basis.length?Math.max(...basis.map(x=>x[3]??x[1])):undefined),low=firstNum(q.yearLow,m['52WeekLow'],basis.length?Math.min(...basis.map(x=>x[4]??x[1])):undefined)
-let cap=firstNum(q.marketCap,p.marketCap,m.marketCapitalization*1e6,fp.marketCapitalization*1e6),eps=firstNum(r.netIncomePerShareTTM,m.epsTTM,m.epsBasicExclExtraItemsTTM,m.epsNormalizedTTM),pe=firstNum(r.priceToEarningsRatioTTM,m.peTTM,m.peBasicExclExtraTTM,eps>0?q.price/eps:undefined),yieldPct=firstNum(r.dividendYieldTTM*100,m.currentDividendYieldTTM,m.dividendYieldIndicatedAnnual)
+let cap=firstNum(num(q.price)&&num(q.sharesOutstanding)&&q.sharesOutstanding>0?q.price*q.sharesOutstanding:undefined,q.marketCap,p.marketCap,m.marketCapitalization*1e6,fp.marketCapitalization*1e6),eps=firstNum(r.netIncomePerShareTTM,m.epsTTM,m.epsBasicExclExtraItemsTTM,m.epsNormalizedTTM),pe=firstNum(eps>0&&num(q.price)?q.price/eps:undefined,r.priceToEarningsRatioTTM,m.peTTM,m.peBasicExclExtraTTM,eps>0?q.price/eps:undefined),yieldPct=firstNum(r.dividendYieldTTM*100,m.currentDividendYieldTTM,m.dividendYieldIndicatedAnnual)
 let vol=firstNum(q.volume,last?.[2]),avg=firstNum(p.averageVolume,m['10DayAverageTradingVolume']*1e6),fixed=x=>num(x)?x.toFixed(2):'—'
 let groups=[[['Open',precise(q.open)],['High',precise(q.dayHigh)],['Low',precise(q.dayLow)],['Market cap',short(cap)],['Avg. volume',short(avg)],['Volume'+(!num(q.volume)&&num(vol)&&closeDate!==quoteDate?' · '+closeDate:''),short(vol)]],[['Dividend yield',num(yieldPct)?fixed(yieldPct)+'%':'—'],['Last dividend',precise(p.lastDividend)],['Ex-dividend date',esc(m.dividendExDate||p.exDividendDate)],['P/E ratio',fixed(pe)],['52-week high',precise(high)],['52-week low',precise(low)]],[['EPS',money(eps)],['Beta',fixed(firstNum(p.beta,m.beta))],['Shares outstanding',short(firstNum(q.sharesOutstanding,fp.shareOutstanding*1e6))],['Employees',esc(p.fullTimeEmployees)],['Previous close',precise(q.previousClose)]]]
 let peers=get('stock-peers').flatMap(x=>x.peersList||[x.symbol]).filter(x=>x&&valid(x)&&x!==tick(sym))
@@ -635,16 +797,18 @@ if(v){await (span==='1D'||span==='5D'?minutes(v):prices(v));if(d===dataset())tra
 
 let td='',tdPause=0
 async function historical(s,intra){
-if(!td||tdPause>Date.now())return
+if(!td)return
 let d=dataset(s),key=intra?'Twelve Data intraday':'Twelve Data daily',v=epoch
-if(d.pending.has(key)||d.done.has(key))return
+if(d.pending.has(key))return
+if(d.done.has(key))return
 d.pending.add(key)
 try{
 let params=new URLSearchParams({symbol:tick(s),interval:intra?'1min':'1day',outputsize:intra?'2600':'5000',timezone:'America/New_York',apikey:td})
-let res=await fetch('https://api.twelvedata.com/time_series?'+params,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+let res=await marketFetch50('https://api.twelvedata.com/time_series?'+params,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
 let x=await res.json()
 if(v!==epoch)return
-if(x.code===429||res.status===429)tdPause=Date.now()+61000
+if(res.saved50)(d.staleKeys50??=new Set()).add(key);else d.staleKeys50?.delete(key)
+if(!res.ok)throw Error('Code '+res.status)
 if(!Array.isArray(x.values))throw Error(num(x.code)?'Code '+x.code:'No series')
 let rows=bars(x.values.map(r=>({date:r.datetime,close:+r.close,high:+r.high,low:+r.low,volume:r.volume==null?undefined:+r.volume})))
 if(!rows.length)throw Error('No series')
@@ -794,7 +958,7 @@ entry.wait=(async()=>{if(start>now)await new Promise(r=>setTimeout(r,start-now))
 if(v!==epoch)return
 if(document.hidden||Date.now()<blockedUntil){entry.requested=entry.pending=false;return}
 entry.attempt=Date.now()
-try{let r=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(tick(s)),{headers:{'X-Finnhub-Token':fh},cache:'no-store',signal:AbortSignal.timeout(12000)})
+try{let r=await marketFetch50('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(tick(s)),{headers:{'X-Finnhub-Token':fh},cache:'no-store',signal:AbortSignal.timeout(12000)})
 if(r.status===429)blockedUntil=Date.now()+61000
 if(!r.ok)throw Error('HTTP '+r.status)
 let x=await r.json();if(v!==epoch)return
@@ -843,15 +1007,16 @@ function id(path,s=sym){return tick(s)+'/'+path+(financial.includes(path)?annual
 function get(path,s=sym){return example&&s===sym?(annual&&financial.includes(path)?[]:sample[path]||[]):cache.get(id(path,s))?.rows||[]}
 async function load(path,s=sym){
 if(fh&&path==='quote')return quote(s);let k=id(path,s),old=cache.get(k)
-if(old&&(!old.saved||old.wait))return old.wait
+if(old&&financial.includes(path)&&old.expire50&&old.expire50<Date.now()+6*DAY50&&get('earnings',s).some(x=>x.date>=day(old.expire50-7*DAY50)&&x.date<=day()))old.expire50=1
+if(old&&(!old.saved||old.wait)&&(old.pending||!old.expire50||Date.now()<old.expire50))return old.wait
 let entry={rows:old?.rows||[],saved:!!old?.saved,pending:true};cache.set(k,entry)
 let params=new URLSearchParams({symbol:tick(s),apikey:token})
 if(path==="tipranks-search")params.set("limit","50");if(financial.includes(path)){params.set('period',annual?'FY':'quarter');params.set('limit','5')}
 if(path.includes('historical-price'))params.set('from',new Date(Date.now()-35*864e5).toISOString().slice(0,10))
-entry.wait=(async()=>{try{let res=await fetch('https://financialmodelingprep.com/stable/'+path+'?'+params,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(13000)})
+entry.wait=(async()=>{try{let res=await marketFetch50('https://financialmodelingprep.com/stable/'+path+'?'+params,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(13000)})
 if(!res.ok)throw Error('HTTP '+res.status)
 let data=await res.json();if(!Array.isArray(data))throw Error('No access')
-let resultRows=data.filter(r=>r&&(path==='stock-peers'||!r.symbol||r.symbol===tick(s)));if(entry.saved&&!num(resultRows[0]?.price))throw Error('Missing');entry.rows=resultRows;entry.saved=false;entry.time=new Date().toLocaleTimeString()
+let resultRows=data.filter(r=>r&&(path==='stock-peers'||!r.symbol||r.symbol===tick(s)));if(path==='quote'&&entry.saved&&!num(resultRows[0]?.price))throw Error('Missing');entry.rows=resultRows;entry.stale50=res.saved50;entry.expire50=res.at50+ttl50(path,params);entry.saved=false;entry.time=new Date().toLocaleTimeString()
 }catch(e){entry.error=e.message.startsWith('HTTP')?e.message:'Unavailable'}entry.pending=false})()
 return entry.wait}
 function sidebar(){
@@ -872,7 +1037,12 @@ let v=++version;if(portfolio)return portfolioView(v);$("tabs").hidden=false
 $('tabs').innerHTML=names.map((n,i)=>btn(n,'tab='+i+';draw()',i===tab?'on':'')).join('')
 $('tabs').scrollLeft=$('tabs').querySelector('.on').offsetLeft-$('tabs').offsetLeft-65
 $('plot').replaceChildren();$('plot').dataset.id=''
-if(!example)chartPanel()
+if(!example){
+ let d=dataset()
+ if(d.loadedDay50!==day()){d.done.clear();d.loadedDay50=day()}
+ if(Date.now()-(d.histAt||0)>300000)for(let k of ['Twelve Data intraday','5m candles','intraday','recent intraday'])d.done.delete(k)
+ chartPanel()
+}
 let requests=token&&!example?['quote',...paths()].map(p=>load(p)):[]
 function paint(){if(v===version){heading();sidebar();render();feedStatus();trace()}}
 paint()
@@ -911,7 +1081,10 @@ let a=get('earnings').filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date)
 return '<h2>Events</h2>'+(!a.length?'<p>No earnings dates supplied.</p>':table(['Date','Event','EPS estimate'],a.map(x=>[esc(x.date),x.epsActual!=null?'Earnings reported':'Expected earnings',precise(x.epsEstimated)])))}
 function render(){
 let path=paths(),err=path.filter(p=>!get(p).length),loading=path.some(p=>cache.get(id(p))?.pending)
-let hint=!tab&&!example?(token||fh?'Available sources · '+[fh?'Finnhub':'',token?'FMP':''].filter(Boolean).join(' / ')+' · — means data unavailable.':'Connect Data to load quotes and company metrics.'):example?'Example only · Missing fields were not in the photos.':!token?'Connect an FMP key under Data to populate this view.':loading?'Loading research…':err.length?'Unavailable or empty · '+err.map(p=>p+' '+esc(cache.get(id(p))?.error||'')).join(' · ')+'. Check ticker, plan and request limit.':'Source · Financial Modeling Prep'
+let hint=!tab&&!example?(token||fh?'Available sources · '+[fh?'Finnhub':'',token?'FMP':'',td?'Twelve Data':''].filter(Boolean).join(' / ')+' · — means data unavailable.':'Connect Data to load quotes and company metrics.'):example?'Example only · Missing fields were not in the photos.':!token?'Connect an FMP key under Data to populate this view.':loading?'Loading research…':err.length?'Unavailable or empty · '+err.map(p=>p+' '+esc(cache.get(id(p))?.error||'')).join(' · ')+'. Check ticker, plan and request limit.':'Source · Financial Modeling Prep'
+let old50=[...stale50.values()].filter(x=>x.s===tick(sym))
+if(!example&&old50.length)hint+=' · Saved results, oldest from '+new Date(Math.min(...old50.map(x=>x.at))).toLocaleString()
+if(!example&&stats50.fmp.until>Date.now()&&token)hint+=' · FMP paused until '+new Date(stats50.fmp.until).toLocaleString()
 if(!tab&&!example&&Object.keys(dataset().errors).length)hint+='<details><summary>Data availability</summary>'+esc(Object.entries(dataset().errors).map(([k,v])=>k+' · '+v).join(' / '))+'</details>'
 $('body').innerHTML=[overview,analysis,earnings,statements,holdings,events46][tab]()+'<p>'+hint+'</p>'+'<section>'+btn('Refresh','reset(token)','plain blue')+link('https://www.google.com/finance/quote/'+tick(sym)+':'+(sym.includes(':')?sym.split(':')[0]:(get('quote')[0]?.exchange||'NASDAQ'))+(['','/analysis','/earnings','/financials','/holdings','/earnings'][tab]),'Google Finance · '+names[tab])+'</section>'
 }
@@ -958,9 +1131,9 @@ const u=new URL('./index.html',location.href);u.searchParams.set('update',Date.n
 const r=await fetch(u,{cache:'no-store'})
 const version=(await r.text()).match(/Market data · V([0-9.]+)/)?.[1]
 if(!r.ok||!version)throw Error()
-if(version==='4.7'){button.textContent='GitHub Pages is serving V4.7';return}
+if(version==='5.0.1'){button.textContent='GitHub Pages is serving V5.0.1';return}
 button.textContent='GitHub Pages is serving V'+version
-if(version.localeCompare('4.7',undefined,{numeric:true})>0&&confirm('Load V'+version+'?'))location.replace(u)
+if(version.localeCompare('5.0.1',undefined,{numeric:true})>0&&confirm('Load V'+version+'?'))location.replace(u)
 }catch{button.textContent='Update check failed. Try again.'}finally{button.disabled=false}
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>console.warn('Offline cache unavailable'))
